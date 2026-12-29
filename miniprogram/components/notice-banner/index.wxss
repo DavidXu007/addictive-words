@@ -1,0 +1,55 @@
+/* 折叠/展开状态机：组件只认 .show 类名，不自带计时器 */
+.notice-stack {
+  position:sticky; top:0; z-index:80;
+  max-height:0; opacity:0; overflow:hidden;
+  transform:translateY(-8rpx); margin-bottom:0;
+  transition:max-height .18s ease-out, opacity .18s ease-out, transform .18s ease-out, margin-bottom .18s ease-out;
+}
+.notice-stack.show { max-height:160rpx; opacity:1; transform:translateY(0); margin-bottom:20rpx; }
+
+.notice {
+  display:flex; align-items:flex-start; gap:12rpx;
+  min-height:88rpx; padding:14rpx 16rpx;
+  background:#FFF3A8; background:var(--gold-lite);
+  border:5rpx solid #33210F; border:5rpx solid var(--ink);
+  border-radius:20rpx;
+  box-shadow:0 6rpx 0 #33210F; box-shadow:0 6rpx 0 var(--ink);
+}
+/* 退场 180ms 窗内 X 与「去使用」都点不到 */
+.notice.exit { pointer-events:none; }
+.notice-ticket { background:#FFF3A8; background:var(--gold-lite); }
+.notice-offline { background:#E7F5DF; background:var(--mint); }
+.notice-faded { background:#FFE5DF; background:var(--brick-lite); }
+
+.notice-ico { flex:0 0 44rpx; width:44rpx; line-height:44rpx; font-size:32rpx; text-align:center; }
+.notice-body { flex:1 1 auto; min-width:0; }
+.notice-text {
+  font-size:26rpx; font-weight:800; line-height:1.35;
+  color:#33210F; color:var(--ink);
+  white-space:normal;
+}
+.notice-sub {
+  margin-top:4rpx; font-size:22rpx; line-height:1.35;
+  color:#5A3D1E; color:var(--ink-2);
+}
+/* 伪元素扩热区到 ≥88rpx，不撑高横幅 */
+.notice-action {
+  position:relative; display:inline-block; margin-top:2rpx;
+  font-size:24rpx; font-weight:900; line-height:1.4;
+  color:#2169AD; color:var(--blue-deep);
+  text-decoration:underline;
+}
+.notice-action::after { content:""; position:absolute; left:-12rpx; right:-12rpx; top:-28rpx; bottom:-28rpx; }
+.notice-action-hover { opacity:.6; }
+
+.notice-close {
+  position:relative; flex:0 0 64rpx; width:64rpx; height:64rpx; line-height:56rpx;
+  text-align:center; font-size:28rpx; font-weight:900;
+  background:#FFD23F; background:var(--gold);
+  color:#33210F; color:var(--ink);
+  border:3rpx solid #33210F; border:3rpx solid var(--ink);
+  border-radius:999rpx;
+  box-shadow:0 3rpx 0 #33210F; box-shadow:0 3rpx 0 var(--ink);
+}
+.notice-close::after { content:""; position:absolute; left:-12rpx; right:-12rpx; top:-12rpx; bottom:-12rpx; }
+.notice-close-hover { transform:translateY(3rpx); box-shadow:0 0 0 #33210F; box-shadow:0 0 0 var(--ink); }

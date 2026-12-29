@@ -1,0 +1,98 @@
+<view class="page study-page">
+  <sky-deco />
+
+  <!-- 主操作区置顶 -->
+  <view class="actions panel cream">
+    <view class="t900">背诵 = 把抽到的词变成自己的</view>
+    <view class="mini">答对涨掌握度赚金币；生卡背 2 次成熟卡，才能出战。</view>
+    <view class="btn-row" style="margin-top:16rpx">
+      <button class="btn primary" hover-class="btn-hover" hover-stay-time="80" bindtap="startMix">开始背诵</button>
+      <button class="btn" hover-class="btn-hover" hover-stay-time="80" bindtap="startWrong">专攻错词</button>
+    </view>
+  </view>
+
+  <notice-banner wx:if="{{notice}}" notice="{{notice}}" bind:close="onNoticeClose" bind:use="onNoticeUse" />
+
+  <!-- 卡包筛选：胶囊内内联「熟/拥」唯一计数 -->
+  <picker class="pack-picker" mode="selector" range="{{packNames}}" value="{{studyPackIndex}}" bindchange="onPackChange">
+    <view class="picker-capsule" hover-class="picker-hover" hover-stay-time="80" aria-label="{{codexPackName}}">
+      <text class="picker-prefix">卡包</text>
+      <text class="picker-value">{{codexPackName}}</text>
+      <text class="picker-count num">{{mast}}/{{own}}</text>
+      <text class="picker-arrow">▾</text>
+    </view>
+  </picker>
+
+  <!-- 待机 -->
+  <view wx:if="{{status === 'idle'}}" class="panel idle">
+    <view class="idle-star">◈</view>
+    <view class="t900 center">选一个卡包，把抽到的词背成自己的</view>
+    <view class="mini center">生卡不能出战——每答对一次，卡就变强一点</view>
+  </view>
+
+  <!-- 题目区 -->
+  <view wx:if="{{status === 'question' && question}}" class="panel question">
+    <view class="row-between qmeta">
+      <text>第 {{question.index}} / {{question.total}} 题</text>
+      <text class="qtag">{{question.typeName}}</text>
+      <text class="mini">{{question.extra}}</text>
+    </view>
+
+    <view wx:if="{{question.promptKind === 'en'}}" class="stem">{{question.stem}}</view>
+    <view wx:elif="{{question.promptKind === 'cn'}}" class="stem cn">{{question.stem}}</view>
+    <view wx:else class="stem ph">{{question.stem}}</view>
+    <view class="mini center stem-sub">{{question.sub}}</view>
+
+    <view class="opts">
+      <view
+        wx:for="{{question.options}}"
+        wx:key="text"
+        class="qopt {{item.cls}}"
+        data-index="{{index}}"
+        data-right="{{item.right}}"
+        hover-class="qopt-hover"
+        hover-stay-time="80"
+        bindtap="answer"
+      >
+        <text class="idx">{{index + 1}}</text><text class="grow">{{item.text}}</text>
+        <text wx:if="{{item.cls === 'right'}}" class="mark">✓</text>
+        <text wx:if="{{item.cls === 'wrong'}}" class="mark">✕</text>
+      </view>
+    </view>
+
+    <view class="feedback {{question.feedbackOk ? 'ok' : ''}}">{{question.feedback}}</view>
+    <button wx:if="{{question.showNext}}" class="btn primary block" hover-class="btn-hover" hover-stay-time="80" bindtap="next">下一题 →</button>
+  </view>
+
+  <!-- 完成 -->
+  <view wx:if="{{status === 'done'}}" class="panel done">
+    <view class="done-star">★</view>
+    <view class="t900 center done-title">大结果！背诵完成</view>
+    <view class="center">本轮答对 <text class="num t900 green">{{result.right}}</text> / {{result.total}} 题</view>
+    <view class="mini center">错词本现有 {{result.wrong}} 个词待攻克</view>
+    <view class="btn-row" style="margin-top:24rpx;justify-content:center">
+      <button class="btn sm" hover-class="btn-hover" hover-stay-time="80" bindtap="backIdle">返回背诵</button>
+      <button wx:if="{{result.wrong > 0}}" class="btn sm primary" hover-class="btn-hover" hover-stay-time="80" bindtap="againWrong">专攻错词</button>
+      <button class="btn sm green" hover-class="btn-hover" hover-stay-time="80" bindtap="goCards">再抽一包</button>
+    </view>
+  </view>
+
+  <!-- 折叠：背诵统计 -->
+  <view class="fold {{foldStats ? 'open' : ''}}">
+    <view class="fold-hd" data-key="foldStats" hover-class="fold-hover" hover-stay-time="80" bindtap="toggleFold">
+      <text class="fold-title">背诵统计</text>
+      <text class="fold-sum">错词 {{wrongCount}} 个</text>
+      <text class="fold-arrow">▾</text>
+    </view>
+    <view class="fold-body">
+      <view class="stats-grid">
+        <view class="stat"><view class="lab">累计答题</view><view class="val num">{{stats.done}}</view></view>
+        <view class="stat"><view class="lab">正确率</view><view class="val num green">{{stats.acc}}%</view></view>
+        <view class="stat"><view class="lab">当前连对</view><view class="val num">{{stats.combo}}</view></view>
+        <view class="stat"><view class="lab">错词本</view><view class="val num brick">{{wrongCount}}</view></view>
+      </view>
+      <view class="mini">答错不会扣掌握度，词会自动进错词本；答对后从错词本移除。7 天不复习会退一级。</view>
+    </view>
+  </view>
+  <bottom-nav selected="2" />
+</view>

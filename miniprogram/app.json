@@ -1,0 +1,34 @@
+{
+  "pages": [
+    "pages/today/today",
+    "pages/cards/cards",
+    "pages/study/study",
+    "pages/battle/battle",
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "上头单词",
+    "navigationBarBackgroundColor": "#33210F",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#FFFAF0",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#5A3D1E",
+    "selectedColor": "#FFD23F",
+    "backgroundColor": "#33210F",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/today/today", "text": "今日" },
+      { "pagePath": "pages/cards/cards", "text": "卡牌" },
+      { "pagePath": "pages/study/study", "text": "背诵" },
+      { "pagePath": "pages/battle/battle", "text": "闯关" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "pageOrientation": "portrait"
+}

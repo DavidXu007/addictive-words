@@ -1,0 +1,12 @@
+<!-- 容器无 bindtap / hover-class：只有 ✕ 与「去使用」可点 -->
+<view wx:if="{{notice}}" class="notice-stack {{notice.show ? 'show' : ''}}">
+  <view class="notice notice-{{notice.level}} {{notice.phase === 'exit' ? 'exit' : ''}}">
+    <text class="notice-ico">{{notice.ico}}</text>
+    <view class="notice-body">
+      <view class="notice-text">{{notice.text}}</view>
+      <view wx:if="{{notice.sub}}" class="notice-sub">{{notice.sub}}</view>
+      <text wx:if="{{notice.actionText}}" class="notice-action" aria-label="去使用免费十连券" hover-class="notice-action-hover" hover-stay-time="80" bindtap="onUse">{{notice.actionText}} ›</text>
+    </view>
+    <view class="notice-close" aria-label="关闭通知" hover-class="notice-close-hover" hover-stay-time="80" bindtap="onClose">✕</view>
+  </view>
+</view>

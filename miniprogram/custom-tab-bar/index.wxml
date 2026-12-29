@@ -1,0 +1,2 @@
+<!-- 底部导航已下沉到各页面 components/bottom-nav，避免预览/真机双导航 -->
+<view class="tabbar-hidden"></view>

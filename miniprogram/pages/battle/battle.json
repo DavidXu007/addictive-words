@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "闯关 · 上头单词",
+  "usingComponents": {
+    "sky-deco": "/components/sky-deco/index",
+    "bottom-nav": "/components/bottom-nav/index",
+    "notice-banner": "/components/notice-banner/index"
+  }
+}

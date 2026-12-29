@@ -1,0 +1,173 @@
+<view class="page cards-page">
+  <sky-deco />
+
+  <!-- 页内子 tab -->
+  <view class="subtabs">
+    <view class="subtab {{subTab === 'packs' ? 'active' : ''}}" data-sub="packs" hover-class="btn-hover" hover-stay-time="80" bindtap="switchSub">抽卡开包</view>
+    <view class="subtab {{subTab === 'codex' ? 'active' : ''}}" data-sub="codex" hover-class="btn-hover" hover-stay-time="80" bindtap="switchSub">我的图鉴</view>
+  </view>
+
+  <notice-banner wx:if="{{notice && !showResult}}" notice="{{notice}}" bind:close="onNoticeClose" bind:use="onNoticeUse" />
+
+  <view wx:if="{{subTab === 'packs'}}">
+    <view class="lead panel cream">
+      <view class="t900">抽到只是「遇见」，背熟才算拥有</view>
+      <view class="mini">新词都是生卡，战力 0；去背诵答对两次才能出战。</view>
+    </view>
+
+    <view class="section-title"><text class="st">★</text>考试卡包</view>
+    <view class="pack-grid">
+      <view class="pack" wx:for="{{examPacks}}" wx:key="id">
+        <view class="pack-top">
+          <view class="pack-icon" style="background:{{item.color}}">{{item.icon}}</view>
+          <view class="grow">
+            <view class="pack-name">{{item.name}}</view>
+            <view class="pack-meta"><text class="num">{{item.total}}</text> 张 · 已收集 <text class="num">{{item.owned}}</text></view>
+          </view>
+        </view>
+        <view class="mini pack-diff">{{item.diffLabel}} · 背会回报 ×{{item.diffMul}}</view>
+        <view class="mini pack-progress">收集进度 {{item.pct}}% · {{item.owned}}/{{item.total}}</view>
+        <view class="bar"><i style="width:{{item.pct}}%"></i></view>
+        <view class="pack-btns">
+          <button class="btn sm" hover-class="btn-hover" hover-stay-time="80" data-id="{{item.id}}" data-count="1" bindtap="draw">单抽 100</button>
+          <button class="btn sm red {{hlTen && item.id === hlPackId ? 'ten-hl' : ''}}" hover-class="btn-hover" hover-stay-time="80" data-id="{{item.id}}" data-count="10" bindtap="draw">十连 900</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-title"><text class="st">★</text>主题包 · 图一乐</view>
+    <view class="pack-grid">
+      <view class="pack" wx:for="{{themePacks}}" wx:key="id">
+        <view class="pack-top">
+          <view class="pack-icon" style="background:{{item.color}}">{{item.icon}}</view>
+          <view class="grow">
+            <view class="pack-name">{{item.name}}</view>
+            <view class="pack-meta"><text class="num">{{item.total}}</text> 张 · 已收集 <text class="num">{{item.owned}}</text></view>
+          </view>
+        </view>
+        <view class="mini pack-progress">收集进度 {{item.pct}}% · {{item.owned}}/{{item.total}}</view>
+        <view class="bar"><i style="width:{{item.pct}}%"></i></view>
+        <view class="pack-btns">
+          <button class="btn sm" hover-class="btn-hover" hover-stay-time="80" data-id="{{item.id}}" data-count="1" bindtap="draw">单抽 100</button>
+          <button class="btn sm red {{hlTen && item.id === hlPackId ? 'ten-hl' : ''}}" hover-class="btn-hover" hover-stay-time="80" data-id="{{item.id}}" data-count="10" bindtap="draw">十连 900</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{adDraw}}" class="panel"><button class="btn sm ghost" hover-class="btn-hover">看视频领 100 金币</button></view>
+
+    <view class="fold {{foldRules ? 'open' : ''}}">
+      <view class="fold-hd" data-key="foldRules" hover-class="fold-hover" hover-stay-time="80" bindtap="toggleFold">
+        <text class="fold-title">抽卡规则</text><text class="fold-sum">保底 · 碎片 · 升星</text><text class="fold-arrow">▾</text>
+      </view>
+      <view class="fold-body">
+        <view class="mini">单抽 100 / 十连 900；每抽必掉万能碎片 2，十连 25。60 抽必出传说，50 抽后概率提升，十连最后一抽保底史诗以上。</view>
+        <view class="mini">升星吃碎片：2→3 星 15、3→4 星 40、4→5 星 90、5→6 星 180；同名碎片 1:1 抵扣。升星前需先把卡背成熟卡。</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:else>
+    <view class="pity panel">
+      <view class="row-between">
+        <text>距离<text class="purple t900">传说</text>还差 <text class="num t900">{{pityLeft}}</text> 抽</text>
+        <text class="mini">满 60 抽必出</text>
+      </view>
+      <view class="bar purple" style="margin-top:12rpx"><i style="width:{{pityPct}}%"></i></view>
+    </view>
+
+    <picker class="pack-picker" mode="selector" range="{{packNames}}" value="{{codexPackIndex}}" bindchange="onPackChange">
+      <view class="picker-capsule" hover-class="picker-hover" hover-stay-time="80" aria-label="{{codexPackName}}">
+        <text class="picker-prefix">卡包</text>
+        <text class="picker-value">{{codexPackName}}</text>
+        <text class="picker-arrow">▾</text>
+      </view>
+    </picker>
+
+    <view class="panel codex-head">
+      <view class="row-between">
+        <text class="t900">{{codexPackName}}</text>
+        <text class="mini num">{{codexStat}}</text>
+      </view>
+      <view class="bar green" style="margin-top:12rpx"><i style="width:{{codexPct}}%"></i></view>
+    </view>
+
+    <view class="pager">
+      <button class="btn sm" disabled="{{!hasPrev}}" hover-class="btn-hover" hover-stay-time="80" bindtap="prevPage">上一页</button>
+      <text class="pager-num num">{{codexPageLabel}}</text>
+      <button class="btn sm" disabled="{{!hasNext}}" hover-class="btn-hover" hover-stay-time="80" bindtap="nextPage">下一页</button>
+    </view>
+
+    <view class="codex-grid">
+      <view class="cx {{item.cls}}" wx:for="{{codexItems}}" wx:key="word" data-word="{{item.word}}" data-cls="{{item.cls}}" hover-class="cx-hover" hover-stay-time="80" bindtap="onCardTap">
+        <view class="{{item.rc}} w t900">{{item.word}}</view>
+        <view class="m">{{item.mean}}</view>
+        <view class="s {{item.mc}}">{{item.sub}}</view>
+      </view>
+    </view>
+    <view class="mini center" style="margin:16rpx 0">每页 20 张 · 点已拥有的卡可单卡速背</view>
+  </view>
+
+  <!-- 抽卡结果 -->
+  <view wx:if="{{showResult}}" class="mask">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">{{result.title}}</view>
+      <view class="mini">{{result.tip}}</view>
+      <view wx:if="{{result.rarityTip}}" class="rarity-tip">{{result.rarityTip}}</view>
+      <scroll-view scroll-y="{{result.count > 5}}" class="modal-scroll {{result.count > 5 ? 'modal-scroll-many' : ''}}">
+        <view wx:if="{{result.count > 5}}" class="mini center ten-draw-hint">共 {{result.count}} 张 · 上滑查看全部</view>
+        <view class="result-grid">
+          <view
+            wx:for="{{result.cards}}"
+            wx:key="word"
+            class="mini-card {{item.rc}} {{item.flipped ? 'flipped' : ''}}"
+            style="animation-delay:{{index * 0.06}}s"
+            data-index="{{index}}"
+            hover-class="mini-card-hover"
+            hover-stay-time="80"
+            bindtap="flipCard"
+          >
+            <view class="card-inner">
+              <view class="card-back">
+                <view class="cb-emblem">★</view>
+                <view class="cb-brand">WORD · PACK</view>
+                <view class="mini cb-tip">点击翻开</view>
+              </view>
+              <view class="card-face">
+                <view class="cf-rays"></view>
+                <view class="cf-banner">
+                  <text class="cf-gem">{{item.gem}}</text>
+                  <text class="cf-rar">{{item.rarity}}</text>
+                  <text wx:if="{{item.legend}}" class="cf-crown">♛</text>
+                </view>
+                <view class="cf-body">
+                  <view class="cf-spot"></view>
+                  <view class="cf-word">{{item.word}}</view>
+                  <view class="cf-ph">{{item.ph}}</view>
+                  <view class="cf-stars">{{item.star}}</view>
+                </view>
+                <view class="cf-mean"><text class="cf-tip">释</text>{{item.mean}}</view>
+                <view wx:if="{{item.isNew}}" class="new-tag">NEW</view>
+                <text class="cf-mst {{item.mc}}">{{item.mastery}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{result.hidden > 0}}" class="mini center" style="padding:16rpx">还有 {{result.hidden}} 张已自动收入图鉴</view>
+      </scroll-view>
+      <view class="result-btns">
+        <button class="btn" hover-class="btn-hover" hover-stay-time="80" bindtap="flipAll" disabled="{{result.allFlipped}}">{{result.allFlipped ? '已全部翻开' : '全部翻开'}}</button>
+        <button class="btn primary" hover-class="btn-hover" hover-stay-time="80" bindtap="drawAgain">{{result.againText}}</button>
+        <button class="btn green" hover-class="btn-hover" hover-stay-time="80" bindtap="closeResult">收下</button>
+        <view class="result-btns-sub">
+          <button class="btn" hover-class="btn-hover" hover-stay-time="80" bindtap="goStudy">去背诵</button>
+          <button class="btn blue" hover-class="btn-hover" hover-stay-time="80" bindtap="goHome">回今日</button>
+        </view>
+        <button wx:if="{{adResult}}" class="btn ghost ad-inline">看视频再开一包 ▸</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:for="{{confetti}}" wx:key="*this" class="confetti-piece" style="{{item}}"></view>
+  <bottom-nav selected="1" />
+</view>

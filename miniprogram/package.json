@@ -1,0 +1,8 @@
+{
+  "name": "wordpack-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "上头单词 · 原生微信小程序",
+  "scripts": {},
+  "dependencies": {}
+}

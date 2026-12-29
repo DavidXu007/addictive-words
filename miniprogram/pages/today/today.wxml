@@ -1,0 +1,165 @@
+<!-- 今日：唯一主操作 = 智能行动条，低频内容全部折叠 -->
+<view class="page today-page">
+  <sky-deco />
+
+  <!-- 顶部资源 HUD：网页版灵魂之一 -->
+  <view class="hud">
+    <view class="hud-brand">★ 上头单词</view>
+    <view class="hud-right">
+      <view class="hud-item gold">币 <text class="num">{{stats.coins || 0}}</text></view>
+      <view class="hud-item">券 <text class="num">{{stats.tickets || 0}}</text></view>
+      <view class="hud-item lv">Lv.{{stats.level || 1}}</view>
+    </view>
+  </view>
+
+  <notice-banner wx:if="{{notice && !showSync && !needOnboard}}" notice="{{notice}}" bind:close="onNoticeClose" bind:use="onNoticeUse" />
+
+  <!-- Hero 星区：≤320rpx，唯一一颗大星 -->
+  <view class="hero panel cream">
+    <view class="hero-star" hover-class="star-press" hover-stay-time="80" bindtap="poke">
+      <image class="star-img {{starHop ? 'star-hop' : 'star-breathe'}}" src="/assets/star.png" mode="widthFix" />
+      <view class="poke-hint">戳我</view>
+      <text wx:if="{{!quipFade}}" class="quip">{{quip}}</text>
+    </view>
+    <view class="hero-copy">
+      <view class="hero-title">把单词，<text class="gold">抽上头</text>！</view>
+      <view class="hero-lead">抽到 ≠ 拥有，背熟才算你的。</view>
+    </view>
+    <view class="hero-btns">
+      <button class="btn sm blue" hover-class="btn-hover" hover-stay-time="80" bindtap="goStudy">去背诵</button>
+      <button class="btn sm red" hover-class="btn-hover" hover-stay-time="80" bindtap="goCards">去开包</button>
+      <button class="btn sm green" hover-class="btn-hover" hover-stay-time="80" bindtap="goBattle">去闯关</button>
+    </view>
+  </view>
+
+  <!-- 智能行动条：全页唯一 CTA -->
+  <view class="next-step ns-{{nextStep.k}}">
+    <view class="ns-ico">{{nextStep.ico}}</view>
+    <view class="ns-copy grow">
+      <view class="ns-title">{{nextStep.t}}</view>
+      <view class="ns-sub">{{nextStep.s}}</view>
+    </view>
+    <button class="btn sm primary" hover-class="btn-hover" hover-stay-time="80" bindtap="onAction">{{nextStep.btn}}</button>
+  </view>
+
+  <!-- 签到条：标题+按钮同一行，七天圆点独占整行铺开 -->
+  <view class="daily panel">
+    <view class="daily-row">
+      <view class="daily-copy"><text class="daily-title">每日签到 · 来都来了</text><text class="daily-sub">连续 7 天更香</text></view>
+      <button class="btn sm primary sign-btn {{signed ? 'signed' : ''}}" disabled="{{signed}}" hover-class="btn-hover" hover-stay-time="80" bindtap="sign"><text wx:if="{{signed}}" class="sign-check">✓ </text>{{signText}}</button>
+    </view>
+    <view class="daily-dots">
+      <view wx:for="{{dailyDots}}" wx:key="n" class="ddot {{item.done ? 'done' : ''}} {{item.today ? 'today' : ''}}">{{item.n}}</view>
+    </view>
+    <view wx:if="{{adSign}}" class="ad-slot"><button class="btn sm ghost" hover-class="btn-hover">看视频领双倍金币</button></view>
+  </view>
+
+  <!-- 保底条 -->
+  <view class="pity panel">
+    <view class="row-between">
+      <text>距离<text class="purple t900">传说</text>还差 <text class="num t900">{{pityLeft}}</text> 抽</text>
+      <text class="mini">满 60 抽必出 · 50 抽后概率提升</text>
+    </view>
+    <view class="bar purple pity-bar"><i style="width:{{pityPct}}%"></i></view>
+  </view>
+
+  <!-- 折叠：战绩 -->
+  <view class="fold {{foldStats ? 'open' : ''}}">
+    <view class="fold-hd" data-key="foldStats" hover-class="fold-hover" hover-stay-time="80" bindtap="toggleFold">
+      <text class="fold-title">我的战绩</text>
+      <text class="fold-sum">{{stats.mastered}} 熟卡 · {{stats.draws}} 包</text>
+      <text class="fold-arrow">▾</text>
+    </view>
+    <view class="fold-body">
+      <view class="stats-grid">
+        <view class="stat"><view class="lab">累计开包</view><view class="val num">{{stats.draws}}<small>包</small></view></view>
+        <view class="stat"><view class="lab">已掌握</view><view class="val num green">{{stats.mastered}}<small>张</small></view></view>
+        <view class="stat"><view class="lab">图鉴进度</view><view class="val num">{{stats.owned}}<small>拥有</small></view></view>
+        <view class="stat"><view class="lab">传说卡</view><view class="val num gold">{{stats.legend}}<small>张</small></view></view>
+        <view class="stat"><view class="lab">最高关卡</view><view class="val num">{{stats.stage}}<small>关</small></view></view>
+        <view class="stat"><view class="lab">等级</view><view class="val num">Lv.{{stats.level}}</view></view>
+      </view>
+      <view class="mini recent-title">最近抽到</view>
+      <view wx:if="{{recent.length === 0}}" class="mini recent-empty">还没开过包，去卡牌页抽一发吧。<text class="recent-empty-btn" hover-class="recent-empty-hover" hover-stay-time="80" bindtap="goCards">去开包</text></view>
+      <block wx:else>
+      <view class="recent-wrap">
+        <scroll-view scroll-x class="recent-scroll">
+          <view wx:for="{{recent}}" wx:key="word" class="deck-card" data-word="{{item.word}}" hover-class="deck-card-hover" hover-stay-time="80" bindtap="onRecentTap">
+            <view class="{{item.rc}} t900">{{item.rarity}}</view>
+            <view class="w">{{item.word}}</view>
+            <view class="p">{{item.stars}}</view>
+          </view>
+        </scroll-view>
+        <text class="recent-arrow">›</text>
+      </view>
+      <view class="recent-hint">左右滑动看全部 {{recentCount}} 张</view>
+      </block>
+    </view>
+  </view>
+
+  <!-- 折叠：成就 -->
+  <view class="fold {{foldAch ? 'open' : ''}}">
+    <view class="fold-hd" data-key="foldAch" hover-class="fold-hover" hover-stay-time="80" bindtap="toggleFold">
+      <text class="fold-title">成就徽章</text>
+      <text class="fold-sum">{{achCount}}</text>
+      <text class="fold-arrow">▾</text>
+    </view>
+    <view class="fold-body">
+      <view class="badge {{item.got ? 'got' : ''}}" wx:for="{{ach}}" wx:key="name">{{item.got ? '★' : '○'}} {{item.name}}</view>
+    </view>
+  </view>
+
+  <!-- 折叠：数据与玩法（进度码 + 玩法说明） -->
+  <view class="fold {{foldSync ? 'open' : ''}}">
+    <view class="fold-hd" data-key="foldSync" hover-class="fold-hover" hover-stay-time="80" bindtap="toggleFold">
+      <text class="fold-title">数据与玩法</text>
+      <text class="fold-sum">进度码 / 规则</text>
+      <text class="fold-arrow">▾</text>
+    </view>
+    <view class="fold-body">
+      <view class="btn-row">
+        <button class="btn sm" hover-class="btn-hover" hover-stay-time="80" bindtap="openExport">导出进度码</button>
+        <button class="btn sm" hover-class="btn-hover" hover-stay-time="80" bindtap="openImport">导入进度码</button>
+        <button wx:if="{{canUndo}}" class="btn sm green" hover-class="btn-hover" hover-stay-time="80" bindtap="undoImport">撤销覆盖</button>
+      </view>
+      <view class="mini">进度码不联网、不注册。导出后复制到另一台设备导入即可继续上头。</view>
+      <view class="rules">
+        <view class="rule"><text class="rule-n">1</text><text>抽卡：生卡战力 0，必须背熟（熟卡及以上）才能出战。</text></view>
+        <view class="rule"><text class="rule-n">2</text><text>背诵：看英选汉 / 看汉选英 / 看音标选义，答对涨掌握度赚金币。</text></view>
+        <view class="rule"><text class="rule-n">3</text><text>闯关：答对才造成伤害，连对伤害更高；单场最多 28 题。</text></view>
+        <view class="rule"><text class="rule-n">4</text><text>保底：60 抽必出传说，50 抽后概率提升；每抽必掉万能碎片。</text></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 首次引导 -->
+  <view wx:if="{{needOnboard}}" class="onboard">
+    <view class="ob-title">上头单词</view>
+    <view class="ob-sub">抽到 ≠ 拥有，背熟了才算你的</view>
+    <view class="step" wx:for="{{steps}}" wx:key="n">
+      <view class="step-n">{{item.n}}</view>
+      <view class="grow"><view class="t900">{{item.t}}</view><view class="mini">{{item.d}}</view></view>
+    </view>
+    <button class="btn primary block ob-btn" hover-class="btn-hover" hover-stay-time="80" bindtap="startOnboard">开始上头</button>
+    <view class="ob-skip" hover-class="skip-hover" hover-stay-time="80" bindtap="startOnboard">跳过引导</view>
+  </view>
+
+  <!-- 进度码弹层 -->
+  <view wx:if="{{showSync}}" class="mask" bindtap="closeSync">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">{{syncTitle}}</view>
+      <view class="mini">{{syncHint}}</view>
+      <textarea class="sync-text" value="{{syncText}}" disabled="{{syncReadOnly}}" bindinput="onSyncInput" placeholder="在这里粘贴 STUDY1. 进度码" />
+      <view class="btn-row" style="margin-top:16rpx">
+        <button class="btn sm" hover-class="btn-hover" hover-stay-time="80" bindtap="copyCode">复制</button>
+        <button wx:if="{{syncMode === 'import'}}" class="btn sm" hover-class="btn-hover" hover-stay-time="80" bindtap="pasteCode">粘贴</button>
+        <button wx:if="{{syncMode === 'import'}}" class="btn sm primary" hover-class="btn-hover" hover-stay-time="80" bindtap="doImport">确认导入</button>
+        <button class="btn sm ghost" hover-class="btn-hover" hover-stay-time="80" bindtap="closeSync">关闭</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 撒花：最多 20 片 -->
+  <view wx:for="{{confetti}}" wx:key="*this" class="confetti-piece" style="{{item}}"></view>
+  <bottom-nav selected="0" />
+</view>

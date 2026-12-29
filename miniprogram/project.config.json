@@ -1,0 +1,22 @@
+{
+  "description": "上头单词 · 原生微信小程序（本地存储 / 零云服务 / 免费无广告）",
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "node_modules" },
+      { "type": "file", "value": "package.json" },
+      { "type": "file", "value": "package-lock.json" }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": false
+  },
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "shangtou-wordpack",
+  "miniprogramRoot": "./"
+}

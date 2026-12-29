@@ -1,0 +1,6 @@
+<view class="sky-deco">
+  <view class="cloud cloud-a"><view class="puff p1"></view><view class="puff p2"></view></view>
+  <view class="cloud cloud-b"><view class="puff p1"></view><view class="puff p2"></view></view>
+  <view class="cloud cloud-c"><view class="puff p1"></view></view>
+  <view class="hill"></view>
+</view>

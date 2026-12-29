@@ -1,0 +1,7 @@
+<view class="splash">
+  <sky-deco />
+  <image class="splash-star star-breathe" src="/assets/star.png" mode="widthFix" />
+  <view class="splash-title">上头单词</view>
+  <view class="splash-sub">抽到 ≠ 拥有，背熟了才算你的</view>
+  <button class="btn primary" hover-class="btn-hover" hover-stay-time="80" bindtap="goHome">开始上头</button>
+</view>

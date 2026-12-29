@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.mpy
+node_modules/
+miniprogram/.workbuddy/
+web/上头单词.html
+*.apk
+*.zip
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*conflicted copy*
