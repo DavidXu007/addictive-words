@@ -12,6 +12,8 @@
 
 > 许可：**PolyForm Noncommercial 1.0.0** —— 个人学习、实验、爱好项目等非商业用途可自由使用和修改；**禁止任何商业用途、售卖、付费分发或盈利**，详见 [LICENSE](LICENSE)。
 
+> **直接下载**：到 [Releases](https://github.com/DavidXu007/shangtou-words/releases/latest) 下载：`shangtou-words-web-v1.0.html`（网页单文件，双击即玩）、`shangtou-words-board-v1.0.zip`（AlphaPi 板载版）、`shangtou-words-miniprogram-v1.0.zip`（小程序源码）。
+
 ---
 
 ## 界面预览
