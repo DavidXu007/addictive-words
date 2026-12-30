@@ -14,6 +14,8 @@
 
 > **直接下载**：到 [Releases](https://github.com/DavidXu007/shangtou-words/releases/latest) 下载：`shangtou-words-web-v1.0.html`（网页单文件，双击即玩）、`shangtou-words-board-v1.0.zip`（AlphaPi 板载版）、`shangtou-words-miniprogram-v1.0.zip`（小程序源码）。
 
+> **更新记录**：见 [CHANGELOG.md](CHANGELOG.md)（每次改动的时间、原因与验证）。
+
 ---
 
 ## 界面预览
