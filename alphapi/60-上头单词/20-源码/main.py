@@ -13,6 +13,28 @@ for _p in ("/", "/lib", "/apps"):
 
 import _board as B
 
+# ---- 开机封面：屏幕一就绪就先上屏，盖住后面约 5s 的模块 import + 读档黑屏 ----
+# /wp_splash.bin = 160x128 RGB565 大端（build_splash.py 生成）；Display 是单例，run() 复用同一对象。
+# 文件缺失/损坏就退回纯天蓝屏，任何异常都不阻止启动。
+_BOOT_DISP = None
+try:
+    _BOOT_DISP = B.Display()
+    _bdata = None
+    try:
+        with open("/wp_splash.bin", "rb") as _bf:
+            _bdata = _bf.read()
+    except Exception:
+        _bdata = None
+    if _bdata is not None and len(_bdata) == 160 * 128 * 2:
+        _BOOT_DISP.fb.blit(framebuf.FrameBuffer(bytearray(_bdata), 160, 128,
+                                               framebuf.RGB565), 0, 0)
+    else:
+        _BOOT_DISP.fb.fill(B.rgb(90, 196, 244))
+    _bdata = None
+    _BOOT_DISP.show()
+except Exception:
+    _BOOT_DISP = None
+
 import wp_data as D
 import wp_game as G
 import wp_save as W

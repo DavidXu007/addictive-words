@@ -15,8 +15,14 @@ import time
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALPHA = os.path.dirname(BASE)
-APPS = os.path.join(ALPHA, "lib")
-FONTS = os.path.join(ALPHA, "assets", "fonts")
+# 兼容两种目录结构：本地工程（AlphaPi/20-源码/apps + 20-源码/assets/fonts）
+# 与公开仓库（alphapi/lib + alphapi/assets/fonts）
+APPS = os.path.join(ALPHA, "20-源码", "apps")
+if not os.path.isdir(APPS):
+    APPS = os.path.join(ALPHA, "lib")
+FONTS = os.path.join(ALPHA, "20-源码", "assets", "fonts")
+if not os.path.isfile(os.path.join(FONTS, "HZK16")):
+    FONTS = os.path.join(ALPHA, "assets", "fonts")
 SRC = os.path.join(BASE, "20-源码")
 WP = os.path.join(BASE, "30-素材", "wp")
 SFX = os.path.join(BASE, "30-素材", "sfx")
@@ -26,6 +32,15 @@ PY = sys.executable
 LIB_FILES = ["_board.py", "_ui.py", "_font6x12.py", "_font7.py", "_font12.py",
              "_zh.py", "_zhstr.py"]
 APP_FILES = ["wp_data.py", "wp_game.py", "wp_save.py", "wp_text.py", "wp_ui.py"]
+# 2026-12-30 启动提速：这几个纯逻辑模块用 mpy-cross 1.19.1 预编译成 .mpy 上传
+# （板上实测 import 累计 5.3s，其中 wp_ui 2.6s / wp_game 1.4s）。MicroPython 1.19.1
+# 在 .py 与 .mpy 并存时优先加载 .py，所以上传后要删掉板上的同名旧 .py。
+# 加 --py-only 可退回纯 .py 部署（会删掉板上的 .mpy）。
+MPY_APP = ["wp_data", "wp_game", "wp_save", "wp_text", "wp_ui"]
+MPY_LIB = ["_board", "_ui", "_font6x12", "_font7", "_font12", "_zh", "_zhstr"]
+MPY_FILES = MPY_APP + MPY_LIB
+MPY_DIR = os.path.join(SRC, "mpy_build")
+MPY_CROSS = os.path.join(SRC, "tools", "mpy-cross.exe")
 # 2026-12-29 音效 12 → 7：去掉 flip / coin / up / poke / sign
 SFX_NAMES = ["open", "epic", "legend", "right", "wrong", "win", "lose"]
 CHUNK = 1024        # 分块重传时每块字节数（base64 后约 1.4KB 文本）
@@ -50,14 +65,45 @@ def sfx_items():
     return out
 
 
-def items():
+def build_mpy():
+    """用 mpy-cross 1.19.1 把 MPY_FILES 编译到 20-源码/mpy_build/，返回 {name: 本地 .mpy 路径}。
+    没放 tools/mpy-cross.exe 时返回 {}：调用方自动退回纯 .py 部署（功能不受影响，只是启动慢约 2s）。"""
+    if not os.path.isfile(MPY_CROSS):
+        print("INFO 未找到 tools/mpy-cross.exe，本次按纯 .py 部署（放上 MicroPython 1.19.1 的 "
+              "mpy-cross.exe 可启用 .mpy 提速）", flush=True)
+        return {}
+    os.makedirs(MPY_DIR, exist_ok=True)
+    out = {}
+    for name in MPY_FILES:
+        src = os.path.join(APPS if name in MPY_LIB else SRC, name + ".py")
+        dst = os.path.join(MPY_DIR, name + ".mpy")
+        p = subprocess.run([MPY_CROSS, "-o", dst, src], capture_output=True, text=True)
+        if p.returncode != 0 or not os.path.isfile(dst):
+            print("MPY COMPILE FAIL", name, (p.stdout + p.stderr)[:300], flush=True)
+            sys.exit(1)
+        out[name] = dst
+    return out
+
+
+def items(use_mpy=True, mpy_paths=None):
     # 设备路径必须带 ":" 前缀（:/xxx），否则 mpremote 在 Windows 下会当成本地路径
     out = [(os.path.join(FONTS, "HZK16"), ":/HZK16")]
+    if mpy_paths is None:
+        mpy_paths = build_mpy() if use_mpy else {}
     for f in LIB_FILES:
-        out.append((os.path.join(APPS, f), ":/" + f))
+        name = f[:-3]
+        if use_mpy and name in mpy_paths:
+            out.append((mpy_paths[name], ":/" + name + ".mpy"))
+        else:
+            out.append((os.path.join(APPS, f), ":/" + f))
     for f in APP_FILES:
-        out.append((os.path.join(SRC, f), ":/" + f))
+        name = f[:-3]
+        if use_mpy and name in mpy_paths:
+            out.append((mpy_paths[name], ":/" + name + ".mpy"))
+        else:
+            out.append((os.path.join(SRC, f), ":/" + f))
     out.append((os.path.join(SRC, "main.py"), ":/main.py"))
+    out.append((os.path.join(BASE, "30-素材", "splash", "wp_splash.bin"), ":/wp_splash.bin"))
     out.append((os.path.join(WP, "manifest.json"), ":/manifest.json"))
     for f in sorted(glob.glob(os.path.join(WP, "p_*.bin"))):
         out.append((f, ":/" + os.path.basename(f)))
@@ -264,10 +310,30 @@ def clean_stale_sfx():
     mpremote("exec", code)
 
 
+def clean_old_modules(use_mpy=True):
+    """删掉板上与本次部署格式冲突的旧模块：用 .mpy 时删同名 .py（否则 .py 优先被加载），
+    退回 --py-only 时删 .mpy。"""
+    rm = []
+    for name in MPY_FILES:
+        rm.append("/%s.%s" % (name, "py" if use_mpy else "mpy"))
+    code = (
+        "import os\n"
+        "_ps=%r\n"
+        "for _p in _ps:\n"
+        " try:\n"
+        "  os.remove(_p)\n"
+        " except Exception:\n"
+        "  pass\n"
+    ) % (rm,)
+    mpremote("exec", code)
+
+
 def main():
     fresh = "--fresh" in sys.argv
     check = "--check" in sys.argv
-    lst = items()
+    mpy_paths = build_mpy() if "--py-only" not in sys.argv else {}
+    use_mpy = bool(mpy_paths)
+    lst = items(use_mpy, mpy_paths)
     if fresh and not check:
         mpremote("fs", "rm", "/wp_save.json", retry=1)
     if check:
@@ -277,7 +343,11 @@ def main():
     src_only = "--src-only" in sys.argv
     with_sfx = "--sfx" in sys.argv
     if src_only:
-        keep = set(":/" + f for f in LIB_FILES + APP_FILES + ["main.py"])
+        mods = [f[:-3] for f in LIB_FILES + APP_FILES]
+        keep = set(":/%s.%s" % (n, "mpy" if (use_mpy and n in MPY_FILES) else "py")
+                   for n in mods)
+        keep.add(":/main.py")
+        keep.add(":/wp_splash.bin")
         if with_sfx:
             keep |= set(remote for _, remote in sfx_items())
         lst = [x for x in lst if x[1] in keep]
@@ -303,6 +373,7 @@ def main():
     fails = verify_and_repair(lst)
     if fails:
         sys.exit(1)
+    clean_old_modules(use_mpy)
     ok, out = mpremote("reset", retry=2)
     print("all ok: %d files" % n, "board rebooted" if ok else "reset failed", flush=True)
 

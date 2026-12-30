@@ -38,6 +38,10 @@
 |---|---|
 | ![开包](docs/images/board_open.png) | ![传说卡](docs/images/board_card.png) |
 
+| 开机封面（开机约 5 秒出现，盖住后面几秒的加载黑屏） |
+|---|
+| ![开机封面](docs/images/board_splash.png) |
+
 ---
 
 ## 玩法
@@ -89,9 +93,12 @@ shangtou-words/
 │       │   ├── build_dict.py      # 网页版 packs.js → 板载定长词库 bin + manifest
 │       │   ├── build_text.py      # 生成 wp_text.py
 │       │   ├── build_sfx.py       # 方波合成 7 个板载音效
-│       │   └── install.py         # mpremote 装机脚本（逐文件 CRC32 校验，丢字节自动重传）
+│       │   ├── build_splash.py    # 生成 160×128 开机封面 wp_splash.bin（需 Pillow）
+│       │   ├── tools/             # 可选：放 mpy-cross.exe（MicroPython 1.19.1，见下）
+│       │   └── install.py         # mpremote 装机脚本（CRC32 校验重传 + .mpy 预编译，可自动回退 .py）
 │       └── 30-素材/
 │           ├── wp/                # 11 个 p_<id>.bin 词包 + manifest.json（已生成，可直接装）
+│           ├── splash/            # 开机封面 wp_splash.bin（160×128 RGB565 大端，已生成）
 │           └── sfx/               # 7 个音效 dat（open/epic/legend/right/wrong/win/lose）
 ├── docs/images/                   # 截图
 ├── README.md  LICENSE  .gitignore  .gitattributes
@@ -135,14 +142,19 @@ MP_PORT=COM7 python install.py         # 串口按实际改；保留板上存档
 MP_PORT=COM7 python install.py --fresh # 顺便清空存档
 ```
 
-`install.py` 会依次上传 `/HZK16`、`alphapi/lib/*.py`、`wp_*.py`、`main.py`、`manifest.json`、11 个词包和 7 个音效，每个文件都做长度 + CRC32 校验（mpremote 的 `fs cp` 在 USB-CDC 上偶发丢字节，校验不一致会自动用 raw REPL 分块重传）。
+`install.py` 会依次上传 `/HZK16`、`alphapi/lib/*.py`、`wp_*.py`、`main.py`、`/wp_splash.bin`、`manifest.json`、11 个词包和 7 个音效，每个文件都做长度 + CRC32 校验（mpremote 的 `fs cp` 在 USB-CDC 上偶发丢字节，校验不一致会自动用 raw REPL 分块重传）。
 
-重新生成板端词库 / 字串 / 音效（可选）：
+**启动提速（可选，.mpy 预编译）**：MicroPython 1.19.1 直接跑 12 个模块的 `.py` 约 5.3s（`wp_ui` 2.6s / `wp_game` 1.4s）。把对应版本的 `mpy-cross.exe`（MicroPython **v1.19.1**，mpy v6，官方工具）放到 `alphapi/60-上头单词/20-源码/tools/mpy-cross.exe`，`install.py` 会自动把它编译到 `20-源码/mpy_build/` 并上传 `.mpy`，import 降到约 3.0s；没放该工具时自动退回纯 `.py` 部署（功能完全一样，只是启动慢约 2s），加 `--py-only` 可强制纯 `.py`。注意两点：MicroPython 1.19.1 里 `.py` 优先于 `.mpy`，所以脚本校验完会删掉板上同名旧 `.py`；入口 `main.py` 必须保持 `.py`（`.mpy` 入口的 `__name__` 不是 `__main__`，不会进主循环）。
+
+**开机封面**：`main.py` 在 `_board` 就绪后立刻读取 `/wp_splash.bin` 上屏（160×128 RGB565 大端，40KB），盖住后面约 5 秒的模块加载 + 读档黑屏；文件缺失时退回纯天蓝屏。3 号板实测：上电约 3.5s 进入 `main.py`、约 4.9s 出封面、约 9.6s 首页接管（之前全程黑屏到 10.4s 才出首页）；音频模块导入完才响应按键，完全就绪约 15s（厂商 `forTeach231128` 导入 3~4s，波动大）。
+
+重新生成板端词库 / 字串 / 音效 / 封面（可选）：
 
 ```bash
 python build_dict.py     # 读取 ../../../web/data/packs.js → 30-素材/wp/p_*.bin + manifest.json
 python build_text.py     # 生成 wp_text.py
 python build_sfx.py      # 重新合成 30-素材/sfx/*.dat
+python build_splash.py   # 生成 30-素材/splash/wp_splash.bin + 3x 预览（需 Pillow 与 HZK16）
 ```
 
 ---
