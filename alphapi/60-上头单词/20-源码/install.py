@@ -27,6 +27,10 @@ SRC = os.path.join(BASE, "20-源码")
 WP = os.path.join(BASE, "30-素材", "wp")
 SFX = os.path.join(BASE, "30-素材", "sfx")
 PORT = os.environ.get("MP_PORT", "COM7")
+for _a in sys.argv[1:]:          # 也支持 `python install.py COM3` 这种位置参数传串口
+    if not _a.startswith("-"):
+        PORT = _a
+        break
 PY = sys.executable
 
 LIB_FILES = ["_board.py", "_ui.py", "_font6x12.py", "_font7.py", "_font12.py",
