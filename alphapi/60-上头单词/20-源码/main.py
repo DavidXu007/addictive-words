@@ -769,6 +769,16 @@ def _home_sig():
             W.time_ok(), mastered, len(col), can_sign, tail)
 
 
+_MENU_LABELS = ("packs", "study", "codex", "battle", "system")
+
+
+def _home_row(sig):
+    """只重画首页菜单行（> 后面的选中项文字）：上下切菜单不必整页重建缓存（~44ms → 几 ms）。"""
+    cf = _HOME_FB
+    cf.fill_rect(26, 74, 76, 16, U.CARD)
+    U.zh(cf, _MENU_LABELS[sig[0]], 26, 74, U.BRICK)
+
+
 def _home_cache_build(sig):
     """把首页静态层（天空占位 + 顶栏 + 菜单面板 + 签到/pity + 底栏）画进整帧缓存。"""
     global _HOME_FB, _HOME_SIG
@@ -779,10 +789,9 @@ def _home_cache_build(sig):
     cf = _HOME_FB
     U.bg_scene(cf)
     U.top(cf)
-    labels = ("packs", "study", "codex", "battle", "system")
     U.panel(cf, U.CARD_X, 72, U.CARD_W, 38, U.CARD, U.INK, 2, 6)
     U.en(cf, ">", 14, 76, U.BRICK)
-    U.zh(cf, labels[sig[0]], 26, 74, U.BRICK)
+    U.zh(cf, _MENU_LABELS[sig[0]], 26, 74, U.BRICK)
     U.en_right(cf, "C:%d/%d" % (sig[5], sig[6]), 144, 77, U.INK)
     U.rule(cf, 14, 91, 132)
     if sig[7]:
@@ -798,9 +807,17 @@ def _home_cache_build(sig):
 def _draw_home(fb):
     """首页动画快路径：整帧缓存 blit（~7ms）+ 只重画 y18..71 动态带（太阳/飘云/三行字/晃动星星）。
     比每帧整页重画（~74ms）快一半，且星星与白云每帧都在动。"""
+    global _HOME_FB, _HOME_SIG
     sig = _home_sig()
-    if _HOME_FB is None or sig != _HOME_SIG:
+    if _HOME_FB is None or _HOME_SIG is None:
         _home_cache_build(sig)
+    elif sig != _HOME_SIG:
+        if sig[0] != _HOME_SIG[0] and sig[1:] == _HOME_SIG[1:]:
+            # 只有上下切菜单变了：局部重画菜单行，不重建整帧缓存（避免切换卡半拍）
+            _HOME_SIG = sig
+            _home_row(sig)
+        else:
+            _home_cache_build(sig)
     fb.blit(_HOME_FB, 0, 0)
     t = time.ticks_ms()
     fb.fill_rect(0, 18, U.WIDTH, 54, U.SKY)
@@ -1426,17 +1443,15 @@ def run():
     D.packs()
     _wdt_feed()
     _shake_push("LOAD t=%d" % time.ticks_ms())
+    # 先预热音频、再画第一帧首页：audio_warm 会阻塞 4~6s（import protocol 1~2s + FT 导入 3~4s，
+    # FT 还会重新初始化自己的 TFT/SPI 把屏清黑）。这段时间屏上仍是开机封面（被清黑也无妨），
+    # audio_warm 返回后才画首页 —— 于是「首页一出现就能按键」，不会再出现
+    # 「首页已经出来了，但按 B 没反应、还闪一下黑屏」的窗口。
+    audio_warm()
+    _wdt_feed()
     draw(fb)
     disp.show()
     _shake_push("HOME t=%d" % time.ticks_ms())
-    audio_warm()                # 握手 + 熔断后导入音频模块（1.5~4s）；期间不 poll 按键但看门狗在喂
-    _wdt_feed()
-    # FT 导入会重新初始化自己的 TFT/SPI，可能把屏清黑：无论成功与否都立刻重绘首页
-    try:
-        draw(fb)
-        disp.show()
-    except Exception:
-        pass
     _shake_push("LOOP t=%d" % time.ticks_ms())
     last_draw = time.ticks_ms()
     last_shake = 0
@@ -1456,10 +1471,10 @@ def run():
                     continue
                 if (TOAST and time.ticks_diff(TOAST_UNTIL, now) > 0) or (
                         QUIP and time.ticks_diff(QUIP_UNTIL, now) > 0):
+                    # 提示条/语录只是底部浮层，不能吞掉这一下按键：
+                    # 关掉浮层后本键照常生效（否则「按上下没反应，再按一下才动」）
                     TOAST = ""
                     QUIP = ""
-                    dirty = True
-                    continue
                 on_key(k)
                 dirty = True
             if keys.held("D"):
@@ -1527,7 +1542,7 @@ def run():
                 if ps:
                     D.warm(ps[PACK_IDX % len(ps)]["id"])
             prev_overlay = bool(overlay)
-            time.sleep_ms(10)
+            time.sleep_ms(6)
         except Exception as e:
             # 兜底：任何未预期异常都不让程序退到 REPL 黑屏；记日志、回首页继续跑
             _shake_push("EXC %s %s" % (type(e).__name__, str(e)[:56]))
