@@ -12,9 +12,15 @@
 
 > 许可：**PolyForm Noncommercial 1.0.0** —— 个人学习、实验、爱好项目等非商业用途可自由使用和修改；**禁止任何商业用途、售卖、付费分发或盈利**，详见 [LICENSE](LICENSE)。
 
-> **直接下载**：到 [Releases](https://github.com/DavidXu007/shangtou-words/releases/latest) 下载：`shangtou-words-web-v1.0.html`（网页单文件，双击即玩）、`shangtou-words-board-v1.0.zip`（AlphaPi 板载版）、`shangtou-words-miniprogram-v1.0.zip`（小程序源码）。
+> **直接下载**：到 [Releases](https://github.com/DavidXu007/addictive-words/releases/latest) 下载：`shangtou-words-web-v1.0.html`（网页单文件，双击即玩）、`shangtou-words-board-v1.0.zip`（AlphaPi 板载版）、`shangtou-words-miniprogram-v1.0.zip`（小程序源码）。
 
 > **更新记录**：见 [CHANGELOG.md](CHANGELOG.md)（每次改动的时间、原因与验证）。
+
+---
+
+## 由来
+
+想让背单词变成一件「会惦记着来打卡」的事。面向全年龄，用抽卡来包装：抽卡的积攒和运气让人想再抽一张，但抽到的只是生卡，得背下来才能变强，再拿熟卡去答题打怪、闯关。界面走卡通风格，同一套玩法做了板子、网页、小程序三个端；板子端还加了些手机才有的玩法，比如摇一摇开卡包。
 
 ---
 
@@ -63,7 +69,7 @@
 ## 目录结构
 
 ```
-shangtou-words/
+addictive-words/
 ├── web/                           # 网页版（纯静态）
 │   ├── index.html
 │   ├── style.css
